@@ -1,0 +1,55 @@
+services:
+  geoserver:
+    image: kartoza/geoserver:2.28.2
+    container_name: sequia_geoserver
+    ports:
+      - "8080:8080"
+    environment:
+      GEOSERVER_ADMIN_USER: admin
+      GEOSERVER_ADMIN_PASSWORD: geoserver
+    volumes:
+      - geoserver_data:/opt/geoserver/data_dir
+      - ./datos:/datos
+    restart: unless-stopped
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.13
+    container_name: sequia_elasticsearch
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.security.transport.ssl.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    restart: unless-stopped
+
+  geonetwork:
+    image: geonetwork:4.4.11
+    container_name: sequia_geonetwork
+    depends_on:
+      - elasticsearch
+    ports:
+      - "8081:8080"
+    environment:
+      DATA_DIR: /catalogue-data
+      GN_CONFIG_PROPERTIES: >-
+        -Dgeonetwork.dir=/catalogue-data
+        -Dgeonetwork.formatter.dir=/catalogue-data/data/formatter
+        -Dgeonetwork.schema.dir=/opt/geonetwork/WEB-INF/data/config/schema_plugins
+        -Dgeonetwork.indexConfig.dir=/opt/geonetwork/WEB-INF/data/config/index
+        -Des.host=elasticsearch
+        -Des.protocol=http
+        -Des.port=9200
+        -Des.url=http://elasticsearch:9200
+    volumes:
+      - geonetwork_data:/catalogue-data
+    restart: unless-stopped
+
+volumes:
+  geoserver_data:
+  geonetwork_data:
+  elasticsearch_data:

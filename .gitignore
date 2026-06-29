@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.py[cod]
+
+# GeoTIFF derivados mayores a 100 MB; requieren Git LFS u otro almacenamiento.
+datos/raster/ndvi_*.tif
